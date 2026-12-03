@@ -666,3 +666,49 @@ func TestKeyFilePathCaseAndReadSettingsSingleton(t *testing.T) {
 		t.Fatal("settings singleton was not retained")
 	}
 }
+
+func TestLastCompareFolderDefaultsEmptyAndRoundTrips(t *testing.T) {
+	isolateSettings(t)
+	base := t.TempDir()
+	// An existing current-schema file without the field keeps its other values.
+	if err := os.WriteFile(filepath.Join(base, SETTINGS_FILENAME), []byte(`{"schema_version":2,"paths":{"library_folder":"lib"}}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := ReadSettings(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Paths.LastCompareFolder != "" || loaded.Paths.LibraryFolder != "lib" {
+		t.Fatalf("existing settings without last_compare_folder: %#v", loaded.Paths)
+	}
+	if defaultSettings().Paths.LastCompareFolder != "" {
+		t.Fatal("last_compare_folder should default to empty")
+	}
+
+	compareFolder := filepath.Join(base, "Downloads", "Switch")
+	loaded.Paths.LastCompareFolder = compareFolder
+	if err := SaveSettingsWithError(loaded, base); err != nil {
+		t.Fatal(err)
+	}
+	contents, err := os.ReadFile(filepath.Join(base, SETTINGS_FILENAME))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored struct {
+		Paths map[string]json.RawMessage `json:"paths"`
+	}
+	if err := json.Unmarshal(contents, &stored); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := stored.Paths["last_compare_folder"]; !ok {
+		t.Fatalf("paths.last_compare_folder missing from %s", contents)
+	}
+	settingsInstance = nil
+	reloaded, err := ReadSettings(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reloaded.Paths.LastCompareFolder != compareFolder {
+		t.Fatalf("last_compare_folder = %q, want %q", reloaded.Paths.LastCompareFolder, compareFolder)
+	}
+}

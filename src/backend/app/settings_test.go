@@ -22,7 +22,7 @@ func TestSettingsRestartPolicyCoversEverySetting(t *testing.T) {
 	expected := map[string]impact{}
 	for _, path := range []string{
 		"TitleNameOverrides", "SchemaVersion", "GUI.Enabled", "GUI.PageSize", "GUI.HideMissingGames", "GUI.HideDemoGames",
-		"GUI.HideVersionString", "GUI.RememberWindowState", "GUI.Theme", "GUI.DateFormat", "GUI.TableLayouts", "Scan.RescanOnStartup",
+		"GUI.HideVersionString", "GUI.RememberWindowState", "GUI.Theme", "GUI.DateFormat", "GUI.TableLayouts", "Scan.RescanOnStartup", "Paths.LastCompareFolder",
 		"MissingContent.CheckForUpdates", "MissingContent.CheckForDLC", "MissingContent.IgnoreDLCUpdates",
 		"MissingContent.IgnoreDLCTitleIDs", "MissingContent.IgnoreUpdateIDs",
 		"Organization.CreateFolderPerGame", "Organization.MoveScanFilesToLibrary", "Organization.DlcFolder",

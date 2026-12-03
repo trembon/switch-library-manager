@@ -576,3 +576,42 @@ func TestSaveTableLayoutPersistsAndSettingsSaveKeepsLayouts(t *testing.T) {
 		t.Fatal("unknown table was accepted")
 	}
 }
+
+func TestSettingsSaveKeepsLastCompareFolder(t *testing.T) {
+	base := t.TempDir()
+	application := &App{baseFolder: base}
+	// The settings form is loaded before a compare saves its folder.
+	candidate, err := application.LoadSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	formCopy := normalizeSettings(*candidate)
+
+	stored, err := settings.ReadSettings(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated := normalizeSettings(*stored)
+	compareFolder := filepath.Join(base, "Downloads")
+	updated.Paths.LastCompareFolder = compareFolder
+	if err := settings.SaveSettingsWithError(&updated, base); err != nil {
+		t.Fatal(err)
+	}
+
+	formCopy.Paths.LastCompareFolder = ""
+	formCopy.GUI.PageSize = 42
+	result, err := application.SaveSettings(formCopy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.RestartRequired || result.Settings.GUI.PageSize != 42 || result.Settings.Paths.LastCompareFolder != compareFolder {
+		t.Fatalf("settings save result: restart=%v paths=%#v pageSize=%d", result.RestartRequired, result.Settings.Paths, result.Settings.GUI.PageSize)
+	}
+	reloaded, err := settings.ReadSettings(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reloaded.Paths.LastCompareFolder != compareFolder {
+		t.Fatalf("settings form save cleared last_compare_folder: %q", reloaded.Paths.LastCompareFolder)
+	}
+}

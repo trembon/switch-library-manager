@@ -43,6 +43,8 @@ func (a *App) SaveSettings(value settings.AppSettings) (SettingsSaveResult, erro
 	}
 	// Layouts are saved independently, so the form may contain an older copy.
 	value.GUI.TableLayouts = current.GUI.TableLayouts
+	// The compare folder is saved by the Compare tab, not by the form.
+	value.Paths.LastCompareFolder = current.Paths.LastCompareFolder
 	reasons, invalidateSnapshot := settingsRestartReasons(*current, value)
 	if invalidateSnapshot {
 		if a.localDbManager == nil {

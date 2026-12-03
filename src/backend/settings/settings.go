@@ -70,6 +70,9 @@ type PathSettings struct {
 	LibraryFolder string   `json:"library_folder"`
 	ScanFolders   []string `json:"scan_folders"`
 	ProdKeys      string   `json:"prod_keys"`
+	// LastCompareFolder is the folder last compared with the library. It
+	// only pre-fills the Compare tab and is saved apart from the settings form.
+	LastCompareFolder string `json:"last_compare_folder"`
 }
 
 type ScanSettings struct {

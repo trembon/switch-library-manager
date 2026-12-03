@@ -40,7 +40,8 @@ On macOS, runtime files are stored in `~/Library/Application Support/Switch Libr
   "paths": {
     "library_folder": "",
     "scan_folders": [],
-    "prod_keys": ""
+    "prod_keys": "",
+    "last_compare_folder": ""
   },
   "scan": {
     "recursive": true,
@@ -105,6 +106,7 @@ Custom patterns contain exactly one `YYYY`, one month token (`M`, `MM`, `MMM`, `
 | `paths.library_folder`                        | string       | `""`                                                  | Main folder scanned by the GUI and console workflow. The `-f` flag overrides it for a console run.                                                                                                                           |
 | `paths.scan_folders`                          | string array | `[]`                                                  | Additional folders scanned alongside the main library folder. They are read-only for organization unless `move_scan_files_to_library` is enabled.                                                                            |
 | `paths.prod_keys`                             | string       | `""`                                                  | Optional file or directory containing `prod.keys`. If it does not resolve, the application checks its data directory and the home `.switch` folder.                                                                          |
+| `paths.last_compare_folder`                   | string       | `""`                                                  | Folder last compared with the library on the GUI Compare tab; it pre-fills that tab. Set by the GUI. Saving the settings form keeps it.                                                                                      |
 | `scan.recursive`                              | boolean      | `true`                                                | Scans subdirectories. The `-r` flag overrides it for a console run.                                                                                                                                                          |
 | `scan.rescan_on_startup`                      | boolean      | `false`                                               | Checks configured folders at GUI startup for added or removed files while reusing cached metadata.                                                                                                                           |
 | `scan.ignore_file_types`                      | string array | `[]`                                                  | File extensions ignored when reporting unsupported file types. Extensions may include or omit the leading dot.                                                                                                               |

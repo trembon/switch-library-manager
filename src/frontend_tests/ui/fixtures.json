@@ -15,7 +15,8 @@
     "paths": {
       "library_folder": "/synthetic/library",
       "scan_folders": [],
-      "prod_keys": ""
+      "prod_keys": "",
+      "last_compare_folder": ""
     },
     "scan": {
       "recursive": false,
@@ -69,7 +70,8 @@
       "paths": {
         "library_folder": "/synthetic/library",
         "scan_folders": [],
-        "prod_keys": ""
+        "prod_keys": "",
+        "last_compare_folder": ""
       },
       "scan": {
         "recursive": false,
@@ -126,7 +128,8 @@
       "paths": {
         "library_folder": "/synthetic/another-library",
         "scan_folders": [],
-        "prod_keys": ""
+        "prod_keys": "",
+        "last_compare_folder": ""
       },
       "scan": {
         "recursive": false,
