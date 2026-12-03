@@ -120,25 +120,15 @@ func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(folders []string,
 	}
 
 	if ignoreCache || len(titles) == 0 {
-		seenFiles := seenScanFiles{}
-		for i, folder := range folders {
-			err := scanFolder(folder, recursive, &files, progress, seenFiles)
-			if progress != nil {
-				progress.UpdateProgress(i+1, len(folders)+1, "scanning files in "+folder)
-			}
-			if err != nil {
-				return nil, fmt.Errorf("scan folder %q: %w", folder, err)
-			}
+		// A cached read that found no titles may still have loaded files and
+		// skipped diagnostics; the scan extends them, as it always has.
+		scan, err := ldb.scanFolders(folders, progress, recursive, folderScanResult{files: files, titles: titles, skipped: skipped})
+		if err != nil {
+			return nil, err
 		}
+		files, titles, skipped, cleanupCandidates = scan.files, scan.titles, scan.skipped, scan.cleanupCandidates
 
-		fileContents := ldb.processLocalFiles(files, progress, titles, skipped)
-		cleanupCandidates = buildCleanupCandidates(files, fileContents, titles, skipped)
-
-		if err := ldb.db.addEntries(DB_TABLE_LOCAL_LIBRARY, map[string]interface{}{
-			"files":   files,
-			"skipped": skipped,
-			"titles":  titles,
-		}); err != nil {
+		if err := ldb.persistLibrarySnapshot(files, skipped, titles); err != nil {
 			return nil, err
 		}
 	}
@@ -148,6 +138,73 @@ func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(folders []string,
 	}
 
 	return &LocalSwitchFilesDB{TitlesMap: titles, Skipped: skipped, CleanupCandidates: cleanupCandidates, NumFiles: len(files)}, nil
+}
+
+// ScanFoldersTransient scans folders and classifies their files like a fresh
+// library scan, but never reads or writes the persisted library snapshot
+// (DB_TABLE_LOCAL_LIBRARY). It is meant for folders that are not the library,
+// such as a download folder to compare against it. The per-file metadata
+// cache (DB_TABLE_FILE_SCAN_METADATA) is still used, so repeated scans of the
+// same files stay fast.
+func (ldb *LocalSwitchDBManager) ScanFoldersTransient(folders []string,
+	progress ProgressUpdater, recursive bool) (*LocalSwitchFilesDB, error) {
+
+	scan, err := ldb.scanFolders(folders, progress, recursive, folderScanResult{
+		files:   []ExtendedFileInfo{},
+		titles:  map[string]*SwitchGameFiles{},
+		skipped: map[ExtendedFileInfo]SkippedFile{},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if progress != nil {
+		progress.UpdateProgress(len(scan.files), len(scan.files), "Complete")
+	}
+
+	return &LocalSwitchFilesDB{TitlesMap: scan.titles, Skipped: scan.skipped, CleanupCandidates: scan.cleanupCandidates, NumFiles: len(scan.files)}, nil
+}
+
+type folderScanResult struct {
+	files             []ExtendedFileInfo
+	titles            map[string]*SwitchGameFiles
+	skipped           map[ExtendedFileInfo]SkippedFile
+	cleanupCandidates []CleanupCandidate
+}
+
+// scanFolders walks folders, then reads and classifies the files found,
+// adding them to seed, whose files, titles and skipped must be non-nil. It
+// touches only the per-file metadata cache, never the library snapshot.
+func (ldb *LocalSwitchDBManager) scanFolders(folders []string,
+	progress ProgressUpdater, recursive bool, seed folderScanResult) (folderScanResult, error) {
+
+	result := seed
+	seenFiles := seenScanFiles{}
+	for i, folder := range folders {
+		err := scanFolder(folder, recursive, &result.files, progress, seenFiles)
+		if progress != nil {
+			progress.UpdateProgress(i+1, len(folders)+1, "scanning files in "+folder)
+		}
+		if err != nil {
+			return folderScanResult{}, fmt.Errorf("scan folder %q: %w", folder, err)
+		}
+	}
+
+	fileContents := ldb.processLocalFiles(result.files, progress, result.titles, result.skipped)
+	result.cleanupCandidates = buildCleanupCandidates(result.files, fileContents, result.titles, result.skipped)
+	return result, nil
+}
+
+// persistLibrarySnapshot stores a fresh library scan so a later cached read
+// can return it without scanning.
+func (ldb *LocalSwitchDBManager) persistLibrarySnapshot(files []ExtendedFileInfo,
+	skipped map[ExtendedFileInfo]SkippedFile, titles map[string]*SwitchGameFiles) error {
+
+	return ldb.db.addEntries(DB_TABLE_LOCAL_LIBRARY, map[string]interface{}{
+		"files":   files,
+		"skipped": skipped,
+		"titles":  titles,
+	})
 }
 
 func scanFolder(folder string, recursive bool, files *[]ExtendedFileInfo, progress ProgressUpdater, seenFiles seenScanFiles) error {

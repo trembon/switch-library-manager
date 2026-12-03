@@ -402,3 +402,197 @@ func TestBuildCleanupCandidatesSkipsAliasOfReplacement(t *testing.T) {
 		t.Fatalf("cleanup candidates = %#v, want only the distinct copy", candidates)
 	}
 }
+
+func writeSyntheticFiles(t *testing.T, folder string, names ...string) {
+	t.Helper()
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte("synthetic"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func readLibrarySnapshot(t *testing.T, manager *LocalSwitchDBManager) ([]ExtendedFileInfo, map[ExtendedFileInfo]SkippedFile, map[string]*SwitchGameFiles) {
+	t.Helper()
+	files := []ExtendedFileInfo{}
+	skipped := map[ExtendedFileInfo]SkippedFile{}
+	titles := map[string]*SwitchGameFiles{}
+	for key, target := range map[string]interface{}{"files": &files, "skipped": &skipped, "titles": &titles} {
+		if err := manager.db.GetEntry(DB_TABLE_LOCAL_LIBRARY, key, target); err != nil {
+			t.Fatalf("read library snapshot %q: %v", key, err)
+		}
+	}
+	return files, skipped, titles
+}
+
+func TestScanFoldersTransientLeavesLibrarySnapshotUnchanged(t *testing.T) {
+	base := t.TempDir()
+	library := filepath.Join(base, "library")
+	downloads := filepath.Join(base, "downloads")
+	resetDBSettings(t, base, func(s *settings.AppSettings) {})
+	writeSyntheticFiles(t, library,
+		"Library Base [0100000000010000][v0].nsp",
+		"Library Update [0100000000010800][v65536].nsp",
+		"unsupported.txt",
+	)
+	writeSyntheticFiles(t, downloads,
+		"Download Base [0100000000020000][v0].nsp",
+		"Download DLC [0100000000021001][v0].nsp",
+		"Duplicate Base [0100000000020000][v0].nsp",
+		"notes.txt",
+	)
+
+	manager, err := NewLocalSwitchDBManager(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Close()
+
+	if _, err := manager.CreateLocalSwitchFilesDB([]string{library}, nil, false, true); err != nil {
+		t.Fatal(err)
+	}
+	wantFiles, wantSkipped, wantTitles := readLibrarySnapshot(t, manager)
+
+	progress := &progressRecorder{}
+	scanned, err := manager.ScanFoldersTransient([]string{downloads}, progress, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scanned.NumFiles != 4 || len(scanned.TitlesMap) != 1 {
+		t.Fatalf("transient scan result: files=%d titles=%#v", scanned.NumFiles, scanned.TitlesMap)
+	}
+	game := scanned.TitlesMap["0100000000020"]
+	if game == nil || !game.BaseExist || len(game.Dlc) != 1 {
+		t.Fatalf("transient scan classification: %#v", game)
+	}
+	assertSkippedReason(t, scanned.Skipped, "Duplicate Base", REASON_DUPLICATE)
+	assertSkippedReason(t, scanned.Skipped, "notes.txt", REASON_UNSUPPORTED_TYPE)
+	if len(progress.updates) == 0 || progress.updates[len(progress.updates)-1] != "Complete" {
+		t.Fatalf("transient scan progress: %#v", progress.updates)
+	}
+
+	gotFiles, gotSkipped, gotTitles := readLibrarySnapshot(t, manager)
+	if len(gotFiles) != len(wantFiles) || len(gotSkipped) != len(wantSkipped) || len(gotTitles) != len(wantTitles) {
+		t.Fatalf("transient scan changed the library snapshot: files %d->%d skipped %d->%d titles %d->%d",
+			len(wantFiles), len(gotFiles), len(wantSkipped), len(gotSkipped), len(wantTitles), len(gotTitles))
+	}
+	for i := range wantFiles {
+		if !sameExtendedFilePath(gotFiles[i], wantFiles[i]) {
+			t.Fatalf("snapshot file %d changed: %#v -> %#v", i, wantFiles[i], gotFiles[i])
+		}
+	}
+	if gotTitles["0100000000010"] == nil || gotTitles["0100000000020"] != nil {
+		t.Fatalf("snapshot titles changed: %#v", gotTitles)
+	}
+
+	// A cached library read still returns the library, not the compare folder.
+	cached, err := manager.CreateLocalSwitchFilesDB(nil, nil, false, false)
+	if err != nil || cached.NumFiles != len(wantFiles) || cached.TitlesMap["0100000000010"] == nil || cached.TitlesMap["0100000000020"] != nil {
+		t.Fatalf("cached library after transient scan: result=%#v err=%v", cached, err)
+	}
+}
+
+func TestScanFoldersTransientDoesNotCreateLibrarySnapshot(t *testing.T) {
+	base := t.TempDir()
+	downloads := filepath.Join(base, "downloads")
+	resetDBSettings(t, base, func(s *settings.AppSettings) {})
+	writeSyntheticFiles(t, downloads, "Download Base [0100000000020000][v0].nsp")
+
+	manager, err := NewLocalSwitchDBManager(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Close()
+
+	if _, err := manager.ScanFoldersTransient([]string{downloads}, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	files, skipped, titles := readLibrarySnapshot(t, manager)
+	if len(files) != 0 || len(skipped) != 0 || len(titles) != 0 {
+		t.Fatalf("transient scan wrote a library snapshot: files=%#v skipped=%#v titles=%#v", files, skipped, titles)
+	}
+}
+
+func TestScanFoldersTransientScansRecursivelyAndReportsFolderErrors(t *testing.T) {
+	base := t.TempDir()
+	downloads := filepath.Join(base, "downloads")
+	resetDBSettings(t, base, func(s *settings.AppSettings) {})
+	writeSyntheticFiles(t, downloads, "Top [0100000000020000][v0].nsp")
+	writeSyntheticFiles(t, filepath.Join(downloads, "nested"), "Nested [0100000000030000][v0].nsp")
+
+	manager, err := NewLocalSwitchDBManager(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Close()
+
+	flat, err := manager.ScanFoldersTransient([]string{downloads}, nil, false)
+	if err != nil || flat.NumFiles != 1 || flat.TitlesMap["0100000000030"] != nil {
+		t.Fatalf("non-recursive transient scan: result=%#v err=%v", flat, err)
+	}
+	recursive, err := manager.ScanFoldersTransient([]string{downloads}, nil, true)
+	if err != nil || recursive.NumFiles != 2 || recursive.TitlesMap["0100000000030"] == nil {
+		t.Fatalf("recursive transient scan: result=%#v err=%v", recursive, err)
+	}
+	if got, err := manager.ScanFoldersTransient([]string{filepath.Join(base, "missing")}, nil, false); err == nil || got != nil {
+		t.Fatalf("missing folder: result=%#v err=%v", got, err)
+	}
+}
+
+func TestScanFoldersTransientReusesPerFileMetadataCache(t *testing.T) {
+	base := t.TempDir()
+	downloads := filepath.Join(base, "downloads")
+	resetDBSettings(t, base, func(s *settings.AppSettings) {
+		s.Paths.ProdKeys = filepath.Join(base, "prod.keys")
+	})
+	if err := os.WriteFile(filepath.Join(base, "prod.keys"), []byte("header_key = synthetic\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := settings.InitSwitchKeys(base); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { clearSyntheticSwitchKeys(t, base) })
+	// No title ID in the name: only the cached metadata can classify it.
+	name := "Cached Game.nsp"
+	writeSyntheticFiles(t, downloads, name)
+	path := filepath.Join(downloads, name)
+
+	manager, err := NewLocalSwitchDBManager(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Close()
+
+	key := path + "|" + name + "|" + strconv.Itoa(len("synthetic"))
+	if err := manager.db.AddEntry(DB_TABLE_FILE_SCAN_METADATA, key, map[string]*switchfs.ContentMetaAttributes{
+		"0100000000040000": {TitleId: "0100000000040000", Version: 0},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	scanned, err := manager.ScanFoldersTransient([]string{downloads}, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	game := scanned.TitlesMap["0100000000040"]
+	if game == nil || !game.BaseExist || game.File.ExtendedInfo.FileName != name {
+		t.Fatalf("transient scan did not use the per-file metadata cache: %#v", scanned.TitlesMap)
+	}
+}
+
+// clearSyntheticSwitchKeys replaces the process-global keys with an empty set,
+// so later tests in this process scan without deep metadata. Loading an empty
+// file, rather than a missing one, keeps InitSwitchKeys from falling back to
+// the developer's home directory.
+func clearSyntheticSwitchKeys(t *testing.T, base string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(base, "prod.keys"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := settings.InitSwitchKeys(base); err != nil {
+		t.Fatal(err)
+	}
+}
