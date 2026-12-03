@@ -34,6 +34,10 @@ Easily manage your switch game backups
 - Lists missing DLCs
 - Ignore lists for specific DLC and update title IDs
 
+### Compare folder
+
+- Compare any folder, such as a download folder, with your library (GUI **Compare** tab): lists the base games in it as new or already in the library, without moving or changing any files
+
 ### Organization
 
 - Automatically organize games per folder, with optional subfolders for updates and DLC
