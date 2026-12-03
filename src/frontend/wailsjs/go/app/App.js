@@ -6,6 +6,10 @@ export function CheckUpdate() {
   return window['go']['app']['App']['CheckUpdate']();
 }
 
+export function CompareFolder(arg1) {
+  return window['go']['app']['App']['CompareFolder'](arg1);
+}
+
 export function ConfirmOrganization() {
   return window['go']['app']['App']['ConfirmOrganization']();
 }

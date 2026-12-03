@@ -72,3 +72,49 @@ type OrganizationPreviewEntry struct {
 	Kind string `json:"kind"`
 	Path string `json:"path"`
 }
+
+// FolderComparisonData is the Compare tab's result for one folder.
+type FolderComparisonData struct {
+	Folder   string                  `json:"folder"`
+	Rows     []FolderComparisonRow   `json:"rows"`
+	Summary  FolderComparisonSummary `json:"summary"`
+	Overlaps []FolderOverlap         `json:"overlaps"`
+	// NumFiles is the number of files found in the folder.
+	NumFiles int `json:"num_files"`
+}
+
+// FolderComparisonRow is one base game found in the compared folder.
+type FolderComparisonRow struct {
+	// Status is "new" or "in_library".
+	Status  string `json:"status"`
+	Name    string `json:"name"`
+	TitleId string `json:"titleId"`
+	Icon    string `json:"icon"`
+	Region  string `json:"region"`
+	// Format is nsp, nsz, xci or xcz, or empty when unknown.
+	Format string `json:"format"`
+	// FileSize is in bytes; zero when unknown, such as for split files.
+	FileSize int64  `json:"file_size"`
+	Path     string `json:"path"`
+	// LibraryPath is the library's copy, set only for "in_library" rows.
+	LibraryPath  string `json:"library_path"`
+	MultiContent bool   `json:"multi_content"`
+	IsSplit      bool   `json:"is_split"`
+}
+
+// FolderComparisonSummary counts every file in the folder once.
+type FolderComparisonSummary struct {
+	BaseGames            int `json:"base_games"`
+	New                  int `json:"new"`
+	InLibrary            int `json:"in_library"`
+	IgnoredUpdatesAndDLC int `json:"ignored_updates_dlc"`
+	Skipped              int `json:"skipped"`
+}
+
+// FolderOverlap is a library or scan folder that overlaps the compared
+// folder. Kind is "same", "inside" (the compared folder is inside it) or
+// "contains" (it is inside the compared folder).
+type FolderOverlap struct {
+	Kind          string `json:"kind"`
+	LibraryFolder string `json:"library_folder"`
+}

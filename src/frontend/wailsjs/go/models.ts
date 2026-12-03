@@ -1,5 +1,112 @@
 export namespace app {
 	
+	export class FolderOverlap {
+	    kind: string;
+	    library_folder: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FolderOverlap(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.library_folder = source["library_folder"];
+	    }
+	}
+	export class FolderComparisonSummary {
+	    base_games: number;
+	    new: number;
+	    in_library: number;
+	    ignored_updates_dlc: number;
+	    skipped: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new FolderComparisonSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.base_games = source["base_games"];
+	        this.new = source["new"];
+	        this.in_library = source["in_library"];
+	        this.ignored_updates_dlc = source["ignored_updates_dlc"];
+	        this.skipped = source["skipped"];
+	    }
+	}
+	export class FolderComparisonRow {
+	    status: string;
+	    name: string;
+	    titleId: string;
+	    icon: string;
+	    region: string;
+	    format: string;
+	    file_size: number;
+	    path: string;
+	    library_path: string;
+	    multi_content: boolean;
+	    is_split: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new FolderComparisonRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = source["status"];
+	        this.name = source["name"];
+	        this.titleId = source["titleId"];
+	        this.icon = source["icon"];
+	        this.region = source["region"];
+	        this.format = source["format"];
+	        this.file_size = source["file_size"];
+	        this.path = source["path"];
+	        this.library_path = source["library_path"];
+	        this.multi_content = source["multi_content"];
+	        this.is_split = source["is_split"];
+	    }
+	}
+	export class FolderComparisonData {
+	    folder: string;
+	    rows: FolderComparisonRow[];
+	    summary: FolderComparisonSummary;
+	    overlaps: FolderOverlap[];
+	    num_files: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new FolderComparisonData(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.folder = source["folder"];
+	        this.rows = this.convertValues(source["rows"], FolderComparisonRow);
+	        this.summary = this.convertValues(source["summary"], FolderComparisonSummary);
+	        this.overlaps = this.convertValues(source["overlaps"], FolderOverlap);
+	        this.num_files = source["num_files"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+	
 	export class GameDLCDetail {
 	    titleId: string;
 	    name: string;
@@ -647,6 +754,7 @@ export namespace settings {
 	    library_folder: string;
 	    scan_folders: string[];
 	    prod_keys: string;
+	    last_compare_folder: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new PathSettings(source);
@@ -657,6 +765,7 @@ export namespace settings {
 	        this.library_folder = source["library_folder"];
 	        this.scan_folders = source["scan_folders"];
 	        this.prod_keys = source["prod_keys"];
+	        this.last_compare_folder = source["last_compare_folder"];
 	    }
 	}
 	export class ColumnLayout {
