@@ -17,7 +17,8 @@ export const tableHelpers = {
     ...tableColumns,
     tableLayoutOptions: options => options,
     rowNumber: () => tableColumns.rowNumberColumn(digitsWidth(3, measureText)),
-    oneLineColumn: (definition, rows) => withMinWidth(definition, contentMinWidth(fieldValues(definition, rows), measureText)),
+    oneLineColumn: (definition, rows, format = value => value) =>
+        withMinWidth(definition, contentMinWidth(fieldValues(definition, rows).map(format), measureText)),
     readableColumn(definition, rows, text) {
         const values = text ? rows.map(text) : fieldValues(definition, rows);
         // Lines as if text broke anywhere: its width spread over the column's.

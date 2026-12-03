@@ -214,8 +214,14 @@ func TestWindowStateSaveIsOptInAndNormalOnly(t *testing.T) {
 }
 
 func TestSaveSettingsUpdatesRememberWindowStateFlag(t *testing.T) {
-	application := &App{baseFolder: t.TempDir()}
-	if err := application.SaveSettings(settings.AppSettings{
+	base := t.TempDir()
+	manager, err := db.NewLocalSwitchDBManager(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Close()
+	application := &App{baseFolder: base, localDbManager: manager}
+	if _, err := application.SaveSettings(settings.AppSettings{
 		GUI: settings.GUISettings{RememberWindowState: true},
 	}); err != nil {
 		t.Fatal(err)
@@ -223,7 +229,7 @@ func TestSaveSettingsUpdatesRememberWindowStateFlag(t *testing.T) {
 	if !application.rememberWindowState {
 		t.Fatal("remember-window-state flag was not enabled after settings save")
 	}
-	if err := application.SaveSettings(settings.AppSettings{}); err != nil {
+	if _, err := application.SaveSettings(settings.AppSettings{}); err != nil {
 		t.Fatal(err)
 	}
 	if application.rememberWindowState {
@@ -522,6 +528,11 @@ func TestRescanLibraryRefreshesSnapshotAndPreservesMetadataCache(t *testing.T) {
 func TestSaveTableLayoutPersistsAndSettingsSaveKeepsLayouts(t *testing.T) {
 	base := t.TempDir()
 	application := &App{baseFolder: base}
+	candidate, err := application.LoadSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate.GUI.PageSize = 50
 	layout := settings.TableLayout{Columns: []settings.ColumnLayout{{Field: "name", Visible: true, Width: 150}, {Field: "path", Visible: false}}}
 	if err := application.SaveTableLayout(settings.TableLayoutLibrary, layout); err != nil {
 		t.Fatal(err)
@@ -544,8 +555,12 @@ func TestSaveTableLayoutPersistsAndSettingsSaveKeepsLayouts(t *testing.T) {
 	}
 
 	// A settings form built before the layout was saved carries no layouts.
-	if err := application.SaveSettings(settings.AppSettings{GUI: settings.GUISettings{PageSize: 50}}); err != nil {
+	result, err := application.SaveSettings(*candidate)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if result.RestartRequired || result.Settings.GUI.PageSize != 50 || !reflect.DeepEqual(result.Settings.GUI.TableLayouts[settings.TableLayoutLibrary], layout) {
+		t.Fatalf("settings save returned unexpected result: %#v", result)
 	}
 	if got := storedLayout(); !reflect.DeepEqual(got, layout) {
 		t.Fatalf("settings save replaced the stored layout with %#v", got)

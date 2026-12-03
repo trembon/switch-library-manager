@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/trembon/switch-library-manager/backend/settings"
@@ -21,22 +23,75 @@ func (a *App) LoadSettings() (*settings.AppSettings, error) {
 	return result, nil
 }
 
-func (a *App) SaveSettings(value settings.AppSettings) error {
+type SettingsSaveResult struct {
+	Settings        settings.AppSettings `json:"settings"`
+	RestartRequired bool                 `json:"restart_required"`
+	RestartReasons  []string             `json:"restart_reasons"`
+	Library         *LocalLibraryData    `json:"library,omitempty"`
+}
+
+func (a *App) SaveSettings(value settings.AppSettings) (SettingsSaveResult, error) {
 	a.state.mu.Lock()
 	defer a.state.mu.Unlock()
-	// Table layouts are saved on their own by SaveTableLayout. Keep the stored
-	// ones so a settings form built from an older copy cannot overwrite them.
+	value = normalizeSettings(value)
+	if err := settings.ValidateSettings(&value); err != nil {
+		return SettingsSaveResult{}, err
+	}
 	current, err := settings.ReadSettings(a.baseFolder)
 	if err != nil {
-		return fmt.Errorf("read current table layouts: %w", err)
+		return SettingsSaveResult{}, fmt.Errorf("load current settings: %w", err)
 	}
+	// Layouts are saved independently, so the form may contain an older copy.
 	value.GUI.TableLayouts = current.GUI.TableLayouts
-	value = normalizeSettings(value)
+	reasons, invalidateSnapshot := settingsRestartReasons(*current, value)
+	if invalidateSnapshot {
+		if a.localDbManager == nil {
+			return SettingsSaveResult{}, fmt.Errorf("invalidate library snapshot: library database is unavailable")
+		}
+		if err := a.localDbManager.ClearLocalLibrarySnapshot(); err != nil {
+			return SettingsSaveResult{}, fmt.Errorf("invalidate library snapshot: %w", err)
+		}
+	}
 	if err := settings.SaveSettingsWithError(&value, a.baseFolder); err != nil {
-		return err
+		return SettingsSaveResult{}, err
 	}
 	a.rememberWindowState = value.GUI.RememberWindowState
-	return nil
+	result := SettingsSaveResult{
+		Settings: normalizeSettings(value), RestartRequired: len(reasons) > 0, RestartReasons: reasons,
+	}
+	if !result.RestartRequired && (current.Organization.AllowUnicodeFileNames != value.Organization.AllowUnicodeFileNames || !maps.Equal(current.TitleNameOverrides, value.TitleNameOverrides)) && a.state.localDB != nil {
+		library := a.libraryDataLocked(a.state.localDB, value.Organization.AllowUnicodeFileNames, value.TitleNameOverrides)
+		result.Library = &library
+	}
+	return result, nil
+}
+
+// Keep the GUI restart boundary in one place. Startup preferences and settings
+// consumed by the next organization/missing-content request need no restart.
+func settingsRestartReasons(current, candidate settings.AppSettings) ([]string, bool) {
+	reasons := []string{}
+	if current.Paths.LibraryFolder != candidate.Paths.LibraryFolder {
+		reasons = append(reasons, "Library folder")
+	}
+	if !slices.Equal(current.Paths.ScanFolders, candidate.Paths.ScanFolders) {
+		reasons = append(reasons, "Scan folders")
+	}
+	if current.Paths.ProdKeys != candidate.Paths.ProdKeys {
+		reasons = append(reasons, "Keys path")
+	}
+	if current.Scan.Recursive != candidate.Scan.Recursive ||
+		!slices.Equal(current.Scan.IgnoreFileTypes, candidate.Scan.IgnoreFileTypes) ||
+		current.Scan.IgnoreUnsupportedFileTypes != candidate.Scan.IgnoreUnsupportedFileTypes {
+		reasons = append(reasons, "Scan rules")
+	}
+	invalidateSnapshot := len(reasons) > 0
+	if current.DataSources != candidate.DataSources {
+		reasons = append(reasons, "Data sources")
+	}
+	if current.Logging != candidate.Logging {
+		reasons = append(reasons, "Debug logging")
+	}
+	return reasons, invalidateSnapshot
 }
 
 // SaveTableLayout saves the column layout of one table (order, visibility and
@@ -60,18 +115,13 @@ func (a *App) SaveTableLayout(table string, layout settings.TableLayout) error {
 }
 
 func normalizeSettings(value settings.AppSettings) settings.AppSettings {
-	if value.Paths.ScanFolders == nil {
-		value.Paths.ScanFolders = []string{}
-	}
-	if value.MissingContent.IgnoreDLCTitleIDs == nil {
-		value.MissingContent.IgnoreDLCTitleIDs = []string{}
-	}
-	if value.MissingContent.IgnoreUpdateIDs == nil {
-		value.MissingContent.IgnoreUpdateIDs = []string{}
-	}
-	if value.Scan.IgnoreFileTypes == nil {
-		value.Scan.IgnoreFileTypes = []string{}
-	}
+	names := make(map[string]string, len(value.TitleNameOverrides))
+	maps.Copy(names, value.TitleNameOverrides)
+	value.TitleNameOverrides = names
+	value.Paths.ScanFolders = append([]string{}, value.Paths.ScanFolders...)
+	value.MissingContent.IgnoreDLCTitleIDs = append([]string{}, value.MissingContent.IgnoreDLCTitleIDs...)
+	value.MissingContent.IgnoreUpdateIDs = append([]string{}, value.MissingContent.IgnoreUpdateIDs...)
+	value.Scan.IgnoreFileTypes = append([]string{}, value.Scan.IgnoreFileTypes...)
 	return value
 }
 
