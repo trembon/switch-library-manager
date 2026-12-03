@@ -652,5 +652,58 @@
     "curr": 1,
     "total": 2,
     "message": "Synthetic scan"
+  },
+  "comparison": {
+    "folder": "/synthetic/downloads",
+    "rows": [
+      {
+        "status": "in_library",
+        "name": "Amber Adventure",
+        "titleId": "0100000000010000",
+        "icon": "/test-icon.svg",
+        "region": "USA",
+        "format": "xci",
+        "file_size": 2147483648,
+        "path": "/synthetic/downloads/Amber Adventure [0100000000010000][v0].xci",
+        "library_path": "/synthetic/library/Amber Adventure.nsp",
+        "multi_content": false,
+        "is_split": false
+      },
+      {
+        "status": "new",
+        "name": "Distant Demo",
+        "titleId": "0100000000040000",
+        "icon": "/test-icon.svg",
+        "region": "EUR",
+        "format": "nsp",
+        "file_size": 1048576,
+        "path": "/synthetic/downloads/Distant Demo [0100000000040000][v0].nsp",
+        "library_path": "",
+        "multi_content": false,
+        "is_split": false
+      },
+      {
+        "status": "new",
+        "name": "Elm Escape",
+        "titleId": "0100000000050000",
+        "icon": "",
+        "region": "",
+        "format": "nsz",
+        "file_size": 0,
+        "path": "/synthetic/downloads/Elm Escape.nsz/00",
+        "library_path": "",
+        "multi_content": false,
+        "is_split": true
+      }
+    ],
+    "summary": {
+      "base_games": 3,
+      "new": 2,
+      "in_library": 1,
+      "ignored_updates_dlc": 1,
+      "skipped": 1
+    },
+    "overlaps": [],
+    "num_files": 5
   }
 }

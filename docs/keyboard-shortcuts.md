@@ -15,8 +15,9 @@ Use **Ctrl** on Windows and Linux, and **Command (Cmd)** on macOS. The existing 
 | Ctrl+5 | Cmd+5 | Organize |
 | Ctrl+6 | Cmd+6 | Issues |
 | Ctrl+7 | Cmd+7 | Settings |
+| Ctrl+8 | Cmd+8 | Compare |
 
-Numbers stay fixed when **Missing games** is hidden. In that case, Ctrl/Cmd+2 does nothing. Keyboard tab switching focuses the first game row when available, or the panel when it has no game rows.
+**Compare** is shown before **Settings** but uses 8, so the older numbers did not change. Numbers stay fixed when **Missing games** is hidden. In that case, Ctrl/Cmd+2 does nothing. Keyboard tab switching focuses the first game row when available, or the panel when it has no game rows.
 
 ## Library actions
 

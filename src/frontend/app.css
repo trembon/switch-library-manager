@@ -292,6 +292,67 @@ body {
     width: 8rem;
 }
 
+#compare .compare-panel {
+    max-width: none;
+}
+
+#compare .compare-section {
+    max-width: 60rem;
+    margin-bottom: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-tertiary-bg);
+}
+
+#compare .compare-section h4 {
+    margin-bottom: 0.5rem;
+}
+
+#compare .compare-folder-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+#compare .compare-folder-row .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+#compare .compare-folder-row .btn {
+    flex: 0 0 auto;
+}
+
+#compare .compare-summary {
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+
+#compare .compare-folder-name code {
+    overflow-wrap: anywhere;
+    color: var(--bs-body-color);
+}
+
+#compare .compare-filter {
+    margin-bottom: 0.75rem;
+}
+
+#compare .compare-overlap {
+    overflow-wrap: anywhere;
+}
+
+.compare-status {
+    font-weight: 600;
+}
+
+.compare-status-new {
+    background-color: var(--bs-success);
+}
+
+.compare-status-in-library {
+    background-color: var(--bs-secondary);
+}
+
 #organize .organization-preview-table td {
     min-width: 0;
 }
@@ -920,6 +981,14 @@ body {
     text-align: center;
 }
 
+/* Eight tabs: keep them all visible at the smaller supported window width. */
+@media (max-width: 900px) {
+    .app-nav .nav-link {
+        padding-right: 0.65rem;
+        padding-left: 0.65rem;
+    }
+}
+
 @media (max-width: 576px) {
     .app-nav .nav {
         padding-right: 0.25rem;
@@ -958,6 +1027,18 @@ body {
 
     #organize .organization-preview-table th:first-child {
         width: 6rem;
+    }
+
+    #compare .compare-section {
+        padding: 0.75rem;
+    }
+
+    #compare .compare-folder-row {
+        flex-wrap: wrap;
+    }
+
+    #compare .compare-folder-row .form-control {
+        flex-basis: 100%;
     }
 }
 

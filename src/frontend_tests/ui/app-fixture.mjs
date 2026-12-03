@@ -64,6 +64,7 @@ function installBridge({data, responses, platform}) {
         ShowMessage: () => null,
         ExportXLSX: () => '/synthetic/export.xlsx',
         ShowInFolder: () => null,
+        CompareFolder: folder => ({...data.comparison, folder}),
         Restart: () => null
     };
     function strict(object, label) {

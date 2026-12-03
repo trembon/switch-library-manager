@@ -34,6 +34,7 @@
           <li class="nav-item" role="presentation"><a id="dlc-tab" href="#dlc" class="nav-link" role="tab" aria-controls="dlc" aria-selected="false">Missing DLC</a></li>
           <li class="nav-item" role="presentation"><a id="organize-tab" href="#organize" class="nav-link" role="tab" aria-controls="organize" aria-selected="false">Organize</a></li>
           <li class="nav-item" role="presentation"><a id="status-tab" href="#status" class="nav-link" role="tab" aria-controls="status" aria-selected="false">Issues</a></li>
+          <li class="nav-item" role="presentation"><a id="compare-tab" href="#compare" class="nav-link" role="tab" aria-controls="compare" aria-selected="false">Compare</a></li>
           <li class="nav-item" role="presentation"><a id="settings-tab" href="#settings" class="nav-link" role="tab" aria-controls="settings" aria-selected="false">Settings</a></li>
         </ul>
         <button type="button" class="shortcut-help-button" data-shortcut-help aria-label="Keyboard shortcuts" aria-haspopup="dialog" aria-keyshortcuts="F1">?</button>
@@ -62,6 +63,7 @@
         <div id="dlc" role="tabpanel" tabindex="-1" aria-labelledby="dlc-tab"></div>
         <div id="organize" role="tabpanel" tabindex="-1" aria-labelledby="organize-tab"></div>
         <div id="status" role="tabpanel" tabindex="-1" aria-labelledby="status-tab"></div>
+        <div id="compare" role="tabpanel" tabindex="-1" aria-labelledby="compare-tab"></div>
         <div id="settings" role="tabpanel" tabindex="-1" aria-labelledby="settings-tab"></div>
       </section>
     </div>
@@ -559,6 +561,59 @@
                   <button type="button" class="btn btn-outline-primary folder-set">Set Folder</button>
             </div>
         {{/if}}
+    </script>
+
+    <script id="compareTemplate" type="text/x-jsrender">
+      {{if libraryFolder}}
+       <div class="container compare-panel">
+          <section class="compare-section" aria-labelledby="compare-heading">
+            <h4 id="compare-heading">Compare a folder with the library</h4>
+            <p class="text-secondary">Lists the base games in a folder, such as a download folder, and whether each one is already in your library. Nothing is moved, copied, renamed or deleted.</p>
+            <form id="compare-form" class="compare-form" novalidate>
+              <label class="form-label" for="compare-folder">Folder to compare</label>
+              <div class="compare-folder-row">
+                <input id="compare-folder" class="form-control" name="folder" type="text" value="{{>folder}}" autocomplete="off" spellcheck="false">
+                <button type="button" class="btn btn-outline-secondary compare-browse">Browse…</button>
+                <button type="submit" class="btn btn-primary compare-run" {{if !libraryReady}}disabled{{/if}}>Compare</button>
+              </div>
+            </form>
+          </section>
+          <div id="compare-result" class="compare-result">
+            {{if !libraryReady}}
+              <div class="alert alert-warning" role="status">The library is not loaded yet. Wait for the library scan to finish, or rescan it from the Organize tab, then compare.</div>
+            {{else error}}
+              <div class="alert alert-danger" role="alert">{{>error}}</div>
+            {{else result}}
+              {{if stale}}
+                <div class="alert alert-info" role="status">The library has changed since this comparison. Select Compare to refresh it.</div>
+              {{/if}}
+              {{for overlaps}}
+                <div class="alert alert-warning compare-overlap" role="alert">{{>message}}</div>
+              {{/for}}
+              <p class="compare-summary" role="status">{{>summary}}</p>
+              <p class="compare-folder-name text-secondary">Folder: <code>{{>result.folder}}</code></p>
+              {{if result.rows.length}}
+                <div class="btn-group compare-filter" role="group" aria-label="Show games">
+                  {{for filters}}
+                    <input type="radio" class="btn-check" name="compare-filter" id="compare-filter-{{:value}}" value="{{:value}}" autocomplete="off" {{if checked}}checked{{/if}}>
+                    <label class="btn btn-outline-secondary" for="compare-filter-{{:value}}">{{:label}} ({{:count}})</label>
+                  {{/for}}
+                </div>
+                <section id="compare-table" class="content"></section>
+              {{else}}
+                <div class="alert alert-info" role="status">No base games were found in this folder.</div>
+              {{/if}}
+            {{/if}}
+          </div>
+       </div>
+      {{else}}
+          <div class="alert center alert-warning" role="alert">
+              Local games folder is not set, please set the folder to get started
+          </div>
+          <div class="center">
+                <button type="button" class="btn btn-outline-primary folder-set">Set Folder</button>
+          </div>
+      {{/if}}
     </script>
 
     <script id="organizationPreviewTemplate" type="text/x-jsrender">

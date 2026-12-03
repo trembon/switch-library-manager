@@ -6,7 +6,7 @@ const event = (overrides = {}) => ({key: "r", ctrlKey: false, metaKey: false, sh
 const action = (overrides, mac = false) => getShortcutAction(event(overrides), mac)?.id;
 
 test("platform modifiers map all tabs and actions, retaining macOS Ctrl rescan aliases", () => {
-    for (let n = 1; n <= 7; n++) {
+    for (let n = 1; n <= 8; n++) {
         assert.equal(action({key: String(n), ctrlKey: true}), "tab-" + n);
         assert.equal(action({key: String(n), metaKey: true}, true), "tab-" + n);
         assert.equal(action({key: String(n)}), undefined);
@@ -22,6 +22,9 @@ test("platform modifiers map all tabs and actions, retaining macOS Ctrl rescan a
     assert.equal(action({key: "o", ctrlKey: true}, true), undefined);
     assert.equal(TAB_SHORTCUTS[1].target, "#missing");
     assert.equal(TAB_SHORTCUTS[6].target, "#settings");
+    // Compare was added last so the earlier tab numbers did not change.
+    assert.equal(TAB_SHORTCUTS[7].target, "#compare");
+    assert.equal(action({key: "9", ctrlKey: true}), undefined);
 });
 
 test("unrelated modifiers, IME input, and already handled events are ignored", () => {

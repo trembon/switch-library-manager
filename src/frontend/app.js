@@ -1,5 +1,6 @@
 import {
     CheckUpdate,
+    CompareFolder,
     ExportXLSX,
     ConfirmOrganization as ConfirmNativeOrganization,
     GetOrganizationPreview,
@@ -35,6 +36,16 @@ import { exportTableXLSX } from './xlsx_export.js'
 import { contentIgnoreAction, mergeIgnoreDraft } from './content_ignore.js'
 import { createRowContextMenu } from './row_context_menu.js'
 import { createGameNameEditor, gameNameAction } from './game_name_editor.js'
+import {
+    COMPARE_FILTERS,
+    compareFilterCounts,
+    compareOverlapMessage,
+    compareRowActions,
+    compareStatusLabel,
+    compareSummaryText,
+    compareTypeText,
+    normalizeCompareFilter,
+} from './compare_folder.js'
 import { DATE_FORMAT_PRESETS, dateFormatError, formatDate, dateColumnOptions } from './date_format.js'
 import {
     ROW_NUMBER_FIELD,
@@ -78,6 +89,8 @@ $(function () {
         settingsFeedback: undefined,
         organizationPreview: undefined,
         libraryRefreshError: undefined,
+        // Compare tab: folder field, last result or error, and the status filter.
+        compare: {folder: undefined, result: undefined, error: undefined, filter: "all", generation: undefined},
         platform: undefined,
         keys:false
     };
@@ -93,6 +106,7 @@ $(function () {
     let scanInProgress = false
     let libraryDataGeneration = 0
     let organizationPending = false;
+    let comparePending = false;
     let nativeDialogsPending = 0;
     let activeTabTarget = "#library";
     let keyboardFocusTarget = null;
@@ -111,7 +125,7 @@ $(function () {
     const ShowMessage = (...args) => withNativeDialog(() => ShowNativeMessage(...args));
 
     function commandsBlocked() {
-        return restartRequired || settingsSavePending || scanInProgress || organizationPending || xlsxExportPending ||
+        return restartRequired || settingsSavePending || scanInProgress || organizationPending || comparePending || xlsxExportPending ||
             nativeDialogsPending > 0 || wrapper.classList.contains("is-loading");
     }
 
@@ -127,7 +141,7 @@ $(function () {
         scrollRowsWithHeader(currTable);
         activeTables.add(currTable);
         currTableExportKind = exportKind;
-        if (["games", "missing_games", "missing_updates", "missing_dlc"].includes(exportKind)) {
+        if (["games", "missing_games", "missing_updates", "missing_dlc", "compare_folder"].includes(exportKind)) {
             const table = currTable;
             currRowNavigation = createRowNavigation(table, () => currTable === table);
             currRowNavigation.sync();
@@ -304,12 +318,21 @@ $(function () {
         document, window,
         isBlocked: () => commandsBlocked() || Boolean(openDialog()),
         onAction: (action, row) => {
-            if (action.type === "game-name") void gameNameEditor.open(action.titleID, row);
+            if (action.type === "show-in-folder") {
+                ShowInFolder(action.path).catch(error =>
+                    ShowMessage("error", "Error", "The file could not be shown in its folder", settingsErrorMessage(error))
+                        .catch(failure => console.error("Could not show the folder error:", failure)));
+            } else if (action.type === "game-name") void gameNameEditor.open(action.titleID, row);
             else void saveContentIgnore(action, row);
         }
     });
 
     function openRowMenu(event, row) {
+        if (currTableExportKind === "compare_folder") {
+            // Name edits refresh library rows into the current table, so they stay on the Library tab.
+            rowContextMenu.open(event, row, compareRowActions(row.getData()));
+            return;
+        }
         const action = contentIgnoreAction(row.getData(), currTableExportKind, state.settings.missing_content);
         const edit = gameNameAction(row.getData(), currTableExportKind);
         rowContextMenu.open(event, row, [edit, action].filter(Boolean));
@@ -1442,6 +1465,119 @@ $(function () {
             captureSettingsDraft();
         }
 
+        function compareFolderValue() {
+            return state.compare.folder ?? state.settings.paths?.last_compare_folder ?? "";
+        }
+
+        function renderCompareTab(target) {
+            const compare = state.compare;
+            const result = compare.result;
+            const filter = normalizeCompareFilter(compare.filter);
+            const counts = compareFilterCounts(result?.summary);
+            $(target).html($("#compareTemplate").render({
+                libraryFolder: state.settings.paths.library_folder,
+                libraryReady: Boolean(state.library),
+                folder: compareFolderValue(),
+                error: compare.error,
+                result,
+                stale: Boolean(result) && compare.generation !== libraryDataGeneration,
+                summary: result ? compareSummaryText(result.summary) : "",
+                overlaps: (result?.overlaps || []).map(overlap => ({message: compareOverlapMessage(overlap)})),
+                filters: COMPARE_FILTERS.map(item => ({...item, count: counts[item.value], checked: item.value === filter}))
+            }));
+            const rows = result?.rows || [];
+            if (!rows.length || !document.querySelector("#compare-table")) return;
+            const statusFormatter = cell => {
+                const badge = document.createElement("span");
+                const inLibrary = cell.getValue() === "in_library";
+                badge.className = "badge compare-status " + (inLibrary ? "compare-status-in-library" : "compare-status-new");
+                badge.textContent = compareStatusLabel(cell.getValue());
+                return badge;
+            };
+            const typeFormatter = cell => {
+                const text = document.createElement("span");
+                text.textContent = compareTypeText(cell.getRow().getData());
+                return text;
+            };
+            createTable("#compare-table", gameDetailsTableOptions({
+                ...FIT_TO_WINDOW,
+                tableBuilt: function () {
+                    refitColumnsOnResize(this);
+                },
+                // Export is not part of the first Compare version.
+                footerElement: undefined,
+                initialSort: [{column: "name", dir: "asc"}],
+                initialFilter: filter === "all" ? [] : [{field: "status", type: "=", value: filter}],
+                data: rows,
+                columns: withHeaderMinWidths([
+                    rowNumber(),
+                    thumbnailColumn("icon"),
+                    oneLineColumn({title: "Status", field: "status", headerSort: true, formatter: statusFormatter}, rows, compareStatusLabel),
+                    readableColumn({title: "Title", field: "name", headerFilter: "input", formatter: "textarea", widthGrow: 3, minWidth: TEXT_MIN_WIDTH}, rows),
+                    oneLineColumn({title: "Title ID", headerSort: false, headerFilter: "input", field: "titleId"}, rows),
+                    readableColumn({title: "Type", field: "format", headerFilter: "input", formatter: typeFormatter}, rows, compareTypeText),
+                    // Shown by default: this table has no column menu to turn it on.
+                    {...fileSizeColumn("File size", "file_size"), visible: true},
+                    readableColumn({title: "File name", headerSort: false, field: "path", formatter: "textarea", widthGrow: 3, minWidth: TEXT_MIN_WIDTH}, rows)
+                ], measureHeaderText, true)
+            }, "games"), "compare_folder");
+        }
+
+        function requestCompare(folder) {
+            if (commandsBlocked() || openDialog()) return;
+            folder = String(folder ?? "").trim();
+            state.compare.folder = folder;
+            if (!folder) {
+                state.compare = {...state.compare, result: undefined, error: "Choose a folder to compare."};
+                loadTab("#compare");
+                return;
+            }
+            comparePending = true;
+            const generation = libraryDataGeneration;
+            showProgress("Comparing folder with the library...");
+            return CompareFolder(folder).then(result => {
+                state.compare = {...state.compare, folder: result.folder, result, error: undefined, generation};
+                state.settings.paths.last_compare_folder = result.folder;
+                if (state.settingsDraft) state.settingsDraft.paths.last_compare_folder = result.folder;
+            }).catch(error => {
+                state.compare = {...state.compare, result: undefined, error: settingsErrorMessage(error)};
+            }).finally(() => {
+                comparePending = false;
+                hideProgress();
+                if (!restartRequired && activeTabTarget === "#compare") loadTab("#compare");
+            });
+        }
+
+        $("body").on("submit", "#compare-form", e => {
+            e.preventDefault();
+            requestCompare(e.currentTarget.elements.folder.value);
+        });
+
+        $("body").on("input", "#compare-folder", e => {
+            state.compare.folder = e.currentTarget.value;
+        });
+
+        $("body").on("click", ".compare-browse", () => {
+            if (commandsBlocked() || openDialog()) return;
+            SelectFolder().then(path => {
+                if (!path) return;
+                state.compare.folder = path;
+                const input = document.getElementById("compare-folder");
+                if (input) input.value = path;
+            }).catch(error => {
+                state.compare = {...state.compare, result: undefined, error: settingsErrorMessage(error)};
+                if (activeTabTarget === "#compare") loadTab("#compare");
+            });
+        });
+
+        $("body").on("change", "input[name='compare-filter']", e => {
+            const filter = normalizeCompareFilter(e.currentTarget.value);
+            state.compare.filter = filter;
+            if (currTableExportKind !== "compare_folder" || !currTable) return;
+            if (filter === "all") currTable.clearFilter();
+            else currTable.setFilter("status", "=", filter);
+        });
+
         function loadTab(target) {
             const dateColumn = (definition, rows) => {
                 const options = dateColumnOptions(state.settings.gui?.date_format);
@@ -1594,6 +1730,8 @@ $(function () {
                         ],
                     }, "issues")), "issues");
                 }
+            } else if (target === "#compare") {
+                renderCompareTab(target);
             } else if (target === "#library") {
                 if (state.settings.paths.library_folder && !state.library && !state.libraryRefreshError){
                     return
@@ -1749,7 +1887,7 @@ $(function () {
                 case "rescan": requestRescan(false); break;
                 case "hard-rescan": requestRescan(true); break;
                 case "search": {
-                    const field = {games: "name", missing_games: "name", missing_updates: "Attributes.name", missing_dlc: "dlc.name"}[currTableExportKind];
+                    const field = {games: "name", missing_games: "name", missing_updates: "Attributes.name", missing_dlc: "dlc.name", compare_folder: "name"}[currTableExportKind];
                     const input = field && currTable?.getColumn(field)?.getElement().querySelector(".tabulator-header-filter input");
                     if (input) {
                         input.focus();

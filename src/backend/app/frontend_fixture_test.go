@@ -28,6 +28,7 @@ type frontendFixture struct {
 	Organization        OrganizationResult        `json:"organization"`
 	BlockedOrganization OrganizationResult        `json:"blockedOrganization"`
 	Progress            ProgressUpdate            `json:"progress"`
+	Comparison          FolderComparisonData      `json:"comparison"`
 }
 
 func TestFrontendFixtureContracts(t *testing.T) {
@@ -57,6 +58,17 @@ func TestFrontendFixtureContracts(t *testing.T) {
 		Organization:        OrganizationResult{Status: "completed", Library: library},
 		BlockedOrganization: OrganizationResult{Status: "blocked", ConflictCount: 1, Library: LocalLibraryData{LibraryData: rows, NumFiles: 4, Issues: []Pair{{Key: "/synthetic/library/conflict.nsp", Value: "organization conflict: destination exists"}}}},
 		Progress:            ProgressUpdate{Curr: 1, Total: 2, Message: "Synthetic scan"},
+		Comparison: FolderComparisonData{
+			Folder: "/synthetic/downloads",
+			Rows: []FolderComparisonRow{
+				{Status: "in_library", Name: "Amber Adventure", TitleId: detailsBaseID, Icon: "/test-icon.svg", Region: "USA", Format: "xci", FileSize: 2147483648, Path: "/synthetic/downloads/Amber Adventure [0100000000010000][v0].xci", LibraryPath: "/synthetic/library/Amber Adventure.nsp"},
+				{Status: "new", Name: "Distant Demo", TitleId: "0100000000040000", Icon: "/test-icon.svg", Region: "EUR", Format: "nsp", FileSize: 1048576, Path: "/synthetic/downloads/Distant Demo [0100000000040000][v0].nsp"},
+				{Status: "new", Name: "Elm Escape", TitleId: "0100000000050000", Format: "nsz", IsSplit: true, Path: "/synthetic/downloads/Elm Escape.nsz/00"},
+			},
+			Summary:  FolderComparisonSummary{BaseGames: 3, New: 2, InLibrary: 1, IgnoredUpdatesAndDLC: 1, Skipped: 1},
+			Overlaps: []FolderOverlap{},
+			NumFiles: 5,
+		},
 	}
 	fixture.SettingsSaved = SettingsSaveResult{Settings: fixture.Settings, RestartReasons: []string{}}
 	fixture.GameNameSaved = GameNameOverrideResult{TitleNameOverrides: map[string]string{}, Library: library, Details: fixture.Details}

@@ -19,7 +19,7 @@ function deferred() {
 }
 
 test("all busy states, including native export save dialogs, pause application commands", () => {
-    const flags = ["restartRequired", "settingsSavePending", "scanInProgress", "organizationPending", "xlsxExportPending"];
+    const flags = ["restartRequired", "settingsSavePending", "scanInProgress", "organizationPending", "comparePending", "xlsxExportPending"];
     const context = {nativeDialogsPending: 0, wrapper: {classList: {contains: () => false}}};
     flags.forEach(flag => context[flag] = false);
     vm.createContext(context);
