@@ -62,6 +62,8 @@ type GUISettings struct {
 	RememberWindowState bool   `json:"remember_window_state"`
 	Theme               string `json:"theme"`
 	DateFormat          string `json:"date_format"`
+	// TableLayouts holds each table's saved column layout, keyed by table.
+	TableLayouts map[string]TableLayout `json:"table_layouts,omitempty"`
 }
 
 type PathSettings struct {
@@ -341,6 +343,7 @@ func defaultSettings() *AppSettings {
 func verifySettings(settings *AppSettings) {
 	settings.GUI.Theme = NormalizeTheme(settings.GUI.Theme)
 	settings.GUI.DateFormat = dateformat.Normalize(settings.GUI.DateFormat)
+	settings.GUI.TableLayouts = normalizeTableLayouts(settings.GUI.TableLayouts)
 	if settings.DataSources.TitlesURL == "" {
 		settings.DataSources.TitlesURL = DEFAULT_TITLES_JSON_URL
 	}

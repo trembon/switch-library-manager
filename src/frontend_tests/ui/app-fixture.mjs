@@ -14,6 +14,12 @@ function installBridge({data, responses, platform}) {
     const defaults = {
         LoadSettings: () => data.settings,
         SaveSettings: value => ({...data.settingsSaved, settings: value}),
+        SaveTableLayout: (table, layout) => {
+            const layouts = data.settings.gui.table_layouts ??= {};
+            if (layout.columns.length) layouts[table] = layout;
+            else delete layouts[table];
+            return null;
+        },
         UpdateDB: () => null,
         UpdateLocalLibrary: () => data.library,
         RescanLibrary: () => data.library,
@@ -79,7 +85,10 @@ function installBridge({data, responses, platform}) {
         }
         if (action.error) throw new Error(action.error);
         const result = copy(Object.hasOwn(action, 'result') ? action.result : handler(...args));
-        if (name === 'SaveSettings') data.settings = copy(result.settings);
+        if (name === 'SaveSettings') {
+            result.settings.gui.table_layouts = data.settings.gui.table_layouts;
+            data.settings = copy(result.settings);
+        }
         return result;
     }]));
     window.go = {app: {App: strict(methods, 'Go bridge')}};

@@ -41,6 +41,8 @@ func (a *App) SaveSettings(value settings.AppSettings) (SettingsSaveResult, erro
 	if err != nil {
 		return SettingsSaveResult{}, fmt.Errorf("load current settings: %w", err)
 	}
+	// Layouts are saved independently, so the form may contain an older copy.
+	value.GUI.TableLayouts = current.GUI.TableLayouts
 	reasons, invalidateSnapshot := settingsRestartReasons(*current, value)
 	if invalidateSnapshot {
 		if a.localDbManager == nil {
@@ -90,6 +92,26 @@ func settingsRestartReasons(current, candidate settings.AppSettings) ([]string, 
 		reasons = append(reasons, "Debug logging")
 	}
 	return reasons, invalidateSnapshot
+}
+
+// SaveTableLayout saves the column layout of one table (order, visibility and
+// user-set widths). An empty layout resets the table to its default columns.
+// Only the table layouts change; other settings are saved as currently loaded.
+func (a *App) SaveTableLayout(table string, layout settings.TableLayout) error {
+	a.state.mu.Lock()
+	defer a.state.mu.Unlock()
+	current, err := settings.ReadSettings(a.baseFolder)
+	if err != nil {
+		return fmt.Errorf("save %s table layout: %w", table, err)
+	}
+	updated, err := settings.WithTableLayout(current, table, layout)
+	if err != nil {
+		return err
+	}
+	if err := settings.SaveSettingsWithError(updated, a.baseFolder); err != nil {
+		return fmt.Errorf("save %s table layout: %w", table, err)
+	}
+	return nil
 }
 
 func normalizeSettings(value settings.AppSettings) settings.AppSettings {

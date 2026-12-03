@@ -22,7 +22,7 @@ func TestSettingsRestartPolicyCoversEverySetting(t *testing.T) {
 	expected := map[string]impact{}
 	for _, path := range []string{
 		"TitleNameOverrides", "SchemaVersion", "GUI.Enabled", "GUI.PageSize", "GUI.HideMissingGames", "GUI.HideDemoGames",
-		"GUI.HideVersionString", "GUI.RememberWindowState", "GUI.Theme", "GUI.DateFormat", "Scan.RescanOnStartup",
+		"GUI.HideVersionString", "GUI.RememberWindowState", "GUI.Theme", "GUI.DateFormat", "GUI.TableLayouts", "Scan.RescanOnStartup",
 		"MissingContent.CheckForUpdates", "MissingContent.CheckForDLC", "MissingContent.IgnoreDLCUpdates",
 		"MissingContent.IgnoreDLCTitleIDs", "MissingContent.IgnoreUpdateIDs",
 		"Organization.CreateFolderPerGame", "Organization.MoveScanFilesToLibrary", "Organization.DlcFolder",
@@ -67,7 +67,16 @@ func TestSettingsRestartPolicyCoversEverySetting(t *testing.T) {
 				case reflect.String:
 					field.SetString("changed")
 				case reflect.Map:
-					field.Set(reflect.ValueOf(map[string]string{"0100000000010000": "changed"}))
+					switch field.Interface().(type) {
+					case map[string]string:
+						field.Set(reflect.ValueOf(map[string]string{"0100000000010000": "changed"}))
+					case map[string]settings.TableLayout:
+						field.Set(reflect.ValueOf(map[string]settings.TableLayout{
+							settings.TableLayoutLibrary: {Columns: []settings.ColumnLayout{{Field: "name", Visible: true}}},
+						}))
+					default:
+						t.Fatalf("unhandled setting map type %s", field.Type())
+					}
 				case reflect.Slice:
 					field.Set(reflect.ValueOf([]string{"changed"}))
 				default:

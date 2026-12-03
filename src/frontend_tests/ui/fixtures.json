@@ -180,7 +180,16 @@
         "icon": "/test-icon.svg",
         "update": 0,
         "region": "USA",
-        "type": "NSP"
+        "type": "NSP",
+        "update_id": "",
+        "file_size": 0,
+        "release_date": "",
+        "publisher": "",
+        "genres": null,
+        "languages": null,
+        "players": 0,
+        "age_rating": 0,
+        "rating_content": null
       },
       {
         "id": 2,
@@ -192,7 +201,16 @@
         "icon": "/test-icon.svg",
         "update": 0,
         "region": "USA",
-        "type": "NSP"
+        "type": "NSP",
+        "update_id": "",
+        "file_size": 0,
+        "release_date": "",
+        "publisher": "",
+        "genres": null,
+        "languages": null,
+        "players": 0,
+        "age_rating": 0,
+        "rating_content": null
       },
       {
         "id": 3,
@@ -204,7 +222,16 @@
         "icon": "/test-icon.svg",
         "update": 0,
         "region": "USA",
-        "type": "NSP"
+        "type": "NSP",
+        "update_id": "",
+        "file_size": 0,
+        "release_date": "",
+        "publisher": "",
+        "genres": null,
+        "languages": null,
+        "players": 0,
+        "age_rating": 0,
+        "rating_content": null
       }
     ],
     "issues": [
@@ -221,7 +248,13 @@
       "titleId": "0100000000040000",
       "icon": "/test-icon.svg",
       "region": "EUR",
-      "release_date": "2026-04-01"
+      "release_date": "2026-04-01",
+      "publisher": "",
+      "genres": null,
+      "languages": null,
+      "players": 0,
+      "age_rating": 0,
+      "rating_content": null
     }
   ],
   "missingUpdates": [
@@ -336,7 +369,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         },
         {
           "id": 2,
@@ -348,7 +390,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         },
         {
           "id": 3,
@@ -360,7 +411,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         }
       ],
       "issues": [
@@ -444,7 +504,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         },
         {
           "id": 2,
@@ -456,7 +525,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         },
         {
           "id": 3,
@@ -468,7 +546,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         }
       ],
       "issues": [
@@ -495,7 +582,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         },
         {
           "id": 2,
@@ -507,7 +603,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         },
         {
           "id": 3,
@@ -519,7 +624,16 @@
           "icon": "/test-icon.svg",
           "update": 0,
           "region": "USA",
-          "type": "NSP"
+          "type": "NSP",
+          "update_id": "",
+          "file_size": 0,
+          "release_date": "",
+          "publisher": "",
+          "genres": null,
+          "languages": null,
+          "players": 0,
+          "age_rating": 0,
+          "rating_content": null
         }
       ],
       "issues": [

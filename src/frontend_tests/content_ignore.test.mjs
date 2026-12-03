@@ -154,7 +154,7 @@ test("row context menus preserve normal details clicks and can be explicitly dis
         detailRowTitleID: data => data.titleId, openGameDetails: id => calls.push(id)};
     vm.createContext(context);
     const start = source.indexOf("    function gameDetailsTableOptions(");
-    vm.runInContext(source.slice(start, source.indexOf('    document.addEventListener("focusin"', start)), context);
+    vm.runInContext(source.slice(start, source.indexOf('    const TABLE_LAYOUT_TABS', start)), context);
     const options = context.gameDetailsTableOptions({}, "games");
     const row = {getData: () => ({titleId: baseID}), getElement: () => ({})};
     options.rowContext({}, row);

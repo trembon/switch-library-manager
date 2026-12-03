@@ -4,6 +4,28 @@ const preset = '#settings-gui-date-format';
 const custom = '#settings-gui-date-format-custom';
 const save = page => page.locator('#settings-form').getByRole('button', {name: 'Save settings', exact: true}).click();
 
+test('changing the date format keeps a column layout whose save is pending', async ({app, page}) => {
+    const data = structuredClone(fixtures);
+    data.library.library_data[0].release_date = '2026-01-01';
+    await app.open({data, responses: {SaveTableLayout: [{defer: 'layout-save'}]}});
+
+    const dateCell = page.locator('#library-table .tabulator-cell[tabulator-field="release_date"]').first();
+    await expect(dateCell).not.toBeVisible();
+    await page.locator('#library-table .tabulator-col[tabulator-field="name"] .tabulator-col-title').click({button: 'right'});
+    await page.locator('.tabulator-menu .tabulator-menu-item').filter({hasText: 'Release date'}).click();
+    await app.called('SaveTableLayout');
+    await expect(dateCell).toHaveText('2026-01-01');
+
+    await app.tab('Settings');
+    await page.locator(preset).selectOption('MM/DD/YYYY');
+    await save(page);
+    await expect(page.locator('#settings')).toBeFocused();
+    await app.tab('Library');
+    await expect(dateCell).toBeVisible();
+    await expect(dateCell).toHaveText('01/01/2026');
+    await app.resolve('layout-save');
+});
+
 test('date format drafts, validation, cancellation and failed saves preserve the active preference', async ({app, page}) => {
     await app.open();
     await app.tab('Settings');
