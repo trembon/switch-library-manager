@@ -93,7 +93,7 @@ func (a *App) run(assets fs.FS) error {
 	width, height := windowSizeForStart(a.rememberWindowState, a.windowState)
 
 	if err := wails.Run(&options.App{
-		Title:            "Switch Library Manager (" + settings.SLM_VERSION + ")",
+		Title:            windowTitle(),
 		Width:            width,
 		Height:           height,
 		AlwaysOnTop:      true,
